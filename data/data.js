@@ -9,6 +9,8 @@ export const navLinks = [
   { href: "/bookmarks", label: "Bookmarks" },
   { href: "/profile", label: "Profile" },
   { href: "/settings", label: "Settings" },
+  // Only shown to users who have this permission (see NavLinks.jsx).
+  { href: "/admin/users", label: "Manage users", permission: "roles.manage" },
 ];
 
 // The signed-in user now comes from useAuth() (localStorage), not from here.

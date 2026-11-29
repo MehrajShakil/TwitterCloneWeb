@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { hasPermission, PERMISSIONS } from "@/services/permissions";
 import UserAvatar from "./UserAvatar";
 import styles from "./UserToolbar.module.css";
 
@@ -79,6 +80,11 @@ export default function UserToolbar() {
           <Link role="menuitem" href="/settings#password" className={styles.item} onClick={close}>
             🔒 Change password
           </Link>
+          {hasPermission(user, PERMISSIONS.rolesManage) && (
+            <Link role="menuitem" href="/admin/users" className={styles.item} onClick={close}>
+              🛡️ Manage users
+            </Link>
+          )}
           <button role="menuitem" type="button" className={styles.item} onClick={toggleTheme}>
             {theme === "light" ? "🌙 Dark mode" : "☀️ Light mode"}
           </button>
