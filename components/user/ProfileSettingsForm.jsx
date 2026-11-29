@@ -12,6 +12,9 @@ import styles from "./Settings.module.css";
 
 const BIO_MAX = 160;
 
+// Fields that can show their own error. API errors for anything else go to the top.
+const FIELDS = ["firstName", "lastName", "username", "bio"];
+
 export default function ProfileSettingsForm() {
   const { user, updateProfile } = useAuth();
   const [saved, setSaved] = useState(false);
@@ -27,20 +30,27 @@ export default function ProfileSettingsForm() {
     mode: "onTouched",
     // start with the current values
     defaultValues: {
-      name: user.name,
-      username: user.username,
-      bio: user.bio,
-      avatar: user.avatar,
+      firstName: user.firstName ?? "",
+      lastName: user.lastName ?? "",
+      username: user.username ?? "",
+      bio: user.bio ?? "",
+      avatar: user.avatar ?? "",
     },
   });
 
   // live values for the bio counter + avatar preview
-  const [name, bio, avatar] = useWatch({ control, name: ["name", "bio", "avatar"] });
+  const [firstName, lastName, bio, avatar] = useWatch({
+    control,
+    name: ["firstName", "lastName", "bio", "avatar"],
+  });
+  const previewName = `${firstName ?? ""} ${lastName ?? ""}`.trim() || user.name;
 
-  function onSubmit(values) {
-    const result = updateProfile(values);
+  async function onSubmit(values) {
+    setSaved(false);
+    const result = await updateProfile(values);
     if (result.error) {
-      setError(result.field, { message: result.error }, { shouldFocus: true });
+      const field = FIELDS.includes(result.field) ? result.field : "root";
+      setError(field, { message: result.error }, { shouldFocus: true });
       return;
     }
     reset(values); // the saved values become the new "clean" state
@@ -50,6 +60,7 @@ export default function ProfileSettingsForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       {saved && !isDirty && <FormMessage type="success">Profile saved ✅</FormMessage>}
+      <FormMessage>{errors.root?.message}</FormMessage>
 
       <fieldset className={styles.avatarPicker}>
         <legend>Profile picture</legend>
@@ -61,13 +72,29 @@ export default function ProfileSettingsForm() {
               title={option ? "Use this picture" : "Use my initials"}
             >
               <input type="radio" value={option} {...register("avatar")} />
-              <UserAvatar user={{ name: name || user.name, username: user.username, avatar: option }} size={56} />
+              <UserAvatar
+                user={{ name: previewName, username: user.username, avatar: option }}
+                size={56}
+              />
             </label>
           ))}
         </div>
       </fieldset>
 
-      <TextField id="name" label="Name" autoComplete="name" error={errors.name} {...register("name")} />
+      <TextField
+        id="firstName"
+        label="First name"
+        autoComplete="given-name"
+        error={errors.firstName}
+        {...register("firstName")}
+      />
+      <TextField
+        id="lastName"
+        label="Last name"
+        autoComplete="family-name"
+        error={errors.lastName}
+        {...register("lastName")}
+      />
       <TextField
         id="username"
         label="Username"
@@ -86,7 +113,9 @@ export default function ProfileSettingsForm() {
         {...register("bio")}
       />
 
-      <SubmitButton disabled={!isDirty || isSubmitting}>Save changes</SubmitButton>
+      <SubmitButton disabled={!isDirty || isSubmitting}>
+        {isSubmitting ? "Saving…" : "Save changes"}
+      </SubmitButton>
     </form>
   );
 }

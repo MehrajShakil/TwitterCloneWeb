@@ -106,9 +106,12 @@ export function toUser(dto) {
     username: dto.username,
     email: dto.email,
     bio: dto.bio ?? "",
-    avatar: dto.avatarUrl ?? null, // -> initials
+    avatar: dto.avatarUrl ?? "", // "" -> initials
+    roles: dto.roles ?? [],
+    permissions: dto.permissions ?? [],
   };
 }
+
 
 // ApiError -> the { field?, error } shape the forms already expect
 export function toFormError(err) {
