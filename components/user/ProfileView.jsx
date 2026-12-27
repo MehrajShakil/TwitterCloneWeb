@@ -2,21 +2,19 @@
 
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { useTweets } from "@/hooks/useTweets";
+import { useUserTweets } from "@/hooks/useUserTweets";
 import UserAvatar from "./UserAvatar";
 import Tweet from "@/components/tweet/Tweet";
 import styles from "./Profile.module.css";
 
 export default function ProfileView() {
   const { user } = useAuth();
-  const { tweets, toggleLike, deleteTweet } = useTweets();
+  const { tweets, loading, error, retry, removeTweet } = useUserTweets();
 
-  const myTweets = tweets.filter((t) => t.isMine);
-  const likesReceived = myTweets.reduce((sum, t) => sum + t.likes, 0);
-  const joined = new Date(user.createdAt).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+  // sessions saved before createdAt was stored don't have it until the next sign-in
+  const joined =
+    user.createdAt &&
+    new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
   return (
     <>
@@ -34,28 +32,43 @@ export default function ProfileView() {
         <h1 className={styles.name}>{user.name}</h1>
         <p className={styles.handle}>@{user.username}</p>
         {user.bio && <p className={styles.bio}>{user.bio}</p>}
-        <p className={styles.meta}>📅 Joined {joined}</p>
+        {joined && <p className={styles.meta}>📅 Joined {joined}</p>}
 
-        <div className={styles.stats}>
-          <span>
-            <strong>{myTweets.length}</strong> Tweets
-          </span>
-          <span>
-            <strong>{likesReceived}</strong> Likes received
-          </span>
-        </div>
+        {!loading && !error && (
+          <div className={styles.stats}>
+            <span>
+              <strong>{tweets.length}</strong> Tweets
+            </span>
+          </div>
+        )}
       </section>
 
       <h2 className={styles.sectionTitle}>Your tweets</h2>
-      {myTweets.length === 0 ? (
+
+      {error && (
+        <div className={styles.error} role="alert">
+          <p>{error}</p>
+          <button type="button" className={styles.retryBtn} onClick={retry}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {loading && tweets.length === 0 && (
+        <p className={styles.empty} role="status">
+          Loading tweets…
+        </p>
+      )}
+
+      {!loading && !error && tweets.length === 0 && (
         <p className={styles.empty}>
           You haven&apos;t tweeted yet. <Link href="/home">Write your first one ✍️</Link>
         </p>
-      ) : (
-        myTweets.map((tweet) => (
-          <Tweet key={tweet.id} tweet={tweet} onLike={toggleLike} onDelete={deleteTweet} />
-        ))
       )}
+
+      {tweets.map((tweet) => (
+        <Tweet key={tweet.id} tweet={tweet} onDelete={removeTweet} />
+      ))}
     </>
   );
 }

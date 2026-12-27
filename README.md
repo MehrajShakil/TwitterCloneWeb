@@ -53,9 +53,9 @@ components/                Grouped by feature; each CSS Module sits next to its 
   theme/
     ThemeProvider.jsx      "use client" - ThemeContext + useTheme() (dark mode)
   tweet/
-    Feed.jsx               "use client" - header (with UserToolbar), search, tweet list
+    Feed.jsx               "use client" - header (with UserToolbar), search, tweet list, Load more
     NewTweet.jsx           "use client" - char counter, draft autosave, Ctrl/Cmd+Enter
-    Tweet.jsx              "use client" - retweet, like, delete (own tweets only)
+    Tweet.jsx              "use client" - one tweet, delete (own tweets only)
     ConnectionStatus.jsx   "use client" - online/offline badge (useSyncExternalStore)
   user/
     UserAvatar.jsx         picture, or coloured initials as the default avatar
@@ -63,13 +63,15 @@ components/                Grouped by feature; each CSS Module sits next to its 
     ProfileView.jsx, ProfileSettingsForm.jsx, PasswordForm.jsx
 hooks/
   useLocalStorage.js       SSR-safe version of the class 28 hook
-  useTweets.js             tweets + add/like/delete, linked to the signed-in user
+  useFeed.js               Home feed from the API: paging, add, delete
+  useUserTweets.js         the signed-in user's own tweets, for /profile
   useToggle.js
 services/
-  authStorage.js           users + session in localStorage, SHA-256 password hashing
+  api.js                   the one place that calls the backend: token, errors, session
+  tweets.js                tweet requests + the tweet length and page size
 validation/
   schemas.js               Zod schemas for every form
-data/data.js               Seed tweets, trends, nav links, avatar choices
+data/data.js               Trends, nav links, avatar choices
 public/images/             Images
 ```
 
@@ -89,7 +91,7 @@ public/images/             Images
 - **Data fetching moved to the server.** `WhoToFollow` was `useEffect` + `fetch` + loading/error state + an `ignore` flag. Now it is an `async` Server Component, with `<Suspense>` for loading and `next: { revalidate: 3600 }` for caching.
 - **Active nav item:** `useState('Home')` -> the URL, read with `usePathname()`.
 - **Dark mode CSS:** `.app.dark .xyz` rules -> CSS variables swapped by `[data-theme="dark"]` in `globals.css`.
-- **`<img>` -> `next/image`**, `<a href>` -> `<Link>`, `document.title` -> `metadata` (Feed still updates it with the tweet count).
+- **`<img>` -> `next/image`**, `<a href>` -> `<Link>`, `document.title` -> `metadata`.
 
 ## Login rules (demo only - no backend)
 
