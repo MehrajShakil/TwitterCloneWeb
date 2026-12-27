@@ -4,8 +4,8 @@ export const metadata = {
   title: "Home",
 };
 
-// Server Component shell. Tweets come from localStorage (useTweets hook inside
-// <Feed />), seeded from data/data.js the first time.
+// Server Component shell. <Feed /> loads tweets from the API in the browser,
+// because the access token lives in localStorage.
 export default function HomePage() {
   return <Feed />;
 }

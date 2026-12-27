@@ -1,16 +1,30 @@
 "use client";
 
-// One tweet card. Likes and delete are handled by the parent (Feed);
-// retweet is local state that only this card cares about.
+// One tweet card. The parent's hook talks to the API; the card only tracks
+// its own delete button.
 import { useState } from "react";
-import Image from "next/image";
 import UserAvatar from "@/components/user/UserAvatar";
 import styles from "./Tweet.module.css";
 
-export default function Tweet({ tweet, onLike, onDelete, eager = false }) {
-  const [retweeted, setRetweeted] = useState(false);
+function formatDate(iso) {
+  return new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+}
 
-  const retweetCount = tweet.retweets + (retweeted ? 1 : 0); // derived value
+export default function Tweet({ tweet, onDelete }) {
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function handleDelete() {
+    if (!window.confirm("Delete this tweet? This can't be undone.")) return;
+    setDeleting(true);
+    setError(null);
+    const result = await onDelete(tweet.id);
+    // on success the parent removes this card
+    if (result.error) {
+      setError(result.error);
+      setDeleting(false);
+    }
+  }
 
   return (
     <article className={styles.tweet}>
@@ -19,55 +33,31 @@ export default function Tweet({ tweet, onLike, onDelete, eager = false }) {
       <div className={styles.tweetContent}>
         <p>
           <span className={styles.name}>{tweet.name}</span>{" "}
-          <span className={styles.handle}>{tweet.handle}</span>
+          <span className={styles.handle}>
+            {tweet.handle} · <time dateTime={tweet.createdAt}>{formatDate(tweet.createdAt)}</time>
+          </span>
         </p>
         <p className={styles.tweetText}>{tweet.text}</p>
 
-        {tweet.image && (
-          <Image
-            src={tweet.image.src}
-            width={tweet.image.width}
-            height={tweet.image.height}
-            alt="Tweet image"
-            className={styles.tweetImage}
-            sizes="(max-width: 1000px) 100vw, 500px"
-            loading={eager ? "eager" : "lazy"}
-          />
-        )}
-
-        <div className={styles.tweetActions}>
-          <span>💬 {tweet.replies}</span>
-
-          <button
-            type="button"
-            className={retweeted ? styles.retweeted : ""}
-            onClick={() => setRetweeted(!retweeted)}
-            aria-pressed={retweeted}
-          >
-            🔁 {retweetCount}
-          </button>
-
-          <button
-            type="button"
-            className={tweet.liked ? styles.liked : ""}
-            onClick={() => onLike(tweet.id)}
-            aria-pressed={tweet.liked}
-          >
-            {tweet.liked ? "❤️" : "🤍"} {tweet.likes}
-          </button>
-
-          {/* only the author can delete their own tweet */}
-          {tweet.isMine && (
+        {/* only the author sees the delete button */}
+        {tweet.isMine && (
+          <div className={styles.tweetActions}>
+            {error && (
+              <span className={styles.error} role="alert">
+                {error}
+              </span>
+            )}
             <button
               type="button"
               className={styles.deleteBtn}
-              onClick={() => onDelete(tweet.id)}
+              onClick={handleDelete}
+              disabled={deleting}
               aria-label="Delete tweet"
             >
               🗑️
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </article>
   );

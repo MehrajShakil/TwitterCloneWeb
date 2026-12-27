@@ -3,13 +3,14 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import UserAvatar from "@/components/user/UserAvatar";
+import { MAX_TWEET_LENGTH } from "@/services/tweets";
 import styles from "./Tweet.module.css";
-
-const MAX = 280;
 
 export default function NewTweet({ onAdd }) {
   const { user } = useAuth();
   const [text, setText] = useState("");
+  const [posting, setPosting] = useState(false);
+  const [error, setError] = useState(null);
   const textareaRef = useRef(null); // will hold the real <textarea>
 
   // on mount: load the saved draft and put the cursor in the tweet box.
@@ -29,14 +30,23 @@ export default function NewTweet({ onAdd }) {
     return () => clearTimeout(timerId);
   }, [text]);
 
-  const charsLeft = MAX - text.length;
-  const isEmpty = text.trim() === "";
+  const charsLeft = MAX_TWEET_LENGTH - text.length;
+  // maxLength only limits typing - a saved draft can still be too long
+  const canPost = text.trim() !== "" && charsLeft >= 0 && !posting;
 
-  function handleTweet() {
-    if (isEmpty) return;
-    onAdd(text.trim()); // tell the parent (Feed)
-    setText("");
-    textareaRef.current.focus(); // ready for the next tweet
+  async function handleTweet() {
+    if (!canPost) return;
+    setPosting(true);
+    setError(null);
+    const result = await onAdd(text.trim()); // the parent (Feed) calls the API
+    setPosting(false);
+    if (result.error) {
+      setError(result.error); // keep the text so the user can try again
+    } else {
+      setText("");
+      localStorage.removeItem("draft"); // now, in case the user leaves before the 500ms save
+    }
+    textareaRef.current?.focus(); // ready for the next tweet
   }
 
   // Ctrl + Enter (Cmd + Enter on Mac) posts the tweet
@@ -57,7 +67,8 @@ export default function NewTweet({ onAdd }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
-          maxLength={MAX}
+          maxLength={MAX_TWEET_LENGTH}
+          readOnly={posting}
         />
       </div>
 
@@ -65,13 +76,18 @@ export default function NewTweet({ onAdd }) {
         <span className={`${styles.charCount} ${charsLeft < 20 ? styles.warning : ""}`}>
           {charsLeft}
         </span>
+        {error && (
+          <span className={styles.error} role="alert">
+            {error}
+          </span>
+        )}
         <button
           type="button"
           className={styles.tweetBtnSmall}
           onClick={handleTweet}
-          disabled={isEmpty}
+          disabled={!canPost}
         >
-          Tweet
+          {posting ? "Posting…" : "Tweet"}
         </button>
       </div>
     </>

@@ -26,6 +26,7 @@
 .newTweetFooter {
   display: flex;
   align-items: center;
+  gap: 12px;
   margin-left: 55px;
   border-bottom: 1px solid var(--app-line);
 }
@@ -62,14 +63,6 @@
   cursor: not-allowed;
 }
 
-.avatar {
-  width: 45px;
-  height: 45px;
-  min-width: 45px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
 .tweet {
   display: flex;
   gap: 10px;
@@ -96,13 +89,6 @@
   white-space: pre-wrap;
 }
 
-.tweetImage {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: 10px;
-}
-
 .tweetActions {
   display: flex;
   align-items: center;
@@ -112,7 +98,7 @@
   font-size: 14px;
 }
 
-/* action buttons look like plain text, like the <span>s in class 28 */
+/* action buttons look like plain text */
 .tweetActions button {
   background: none;
   border: none;
@@ -122,21 +108,21 @@
   user-select: none;
 }
 
-.tweetActions .liked {
-  color: var(--like);
-  font-weight: bold;
-}
-
-.tweetActions .retweeted {
-  color: var(--retweet);
-  font-weight: bold;
-}
-
 .tweetActions .deleteBtn {
   margin-left: auto;
   opacity: 0.5;
 }
 
-.tweetActions .deleteBtn:hover {
+.tweetActions .deleteBtn:hover:not(:disabled) {
   opacity: 1;
+}
+
+.tweetActions .deleteBtn:disabled {
+  opacity: 0.2;
+  cursor: not-allowed;
+}
+
+.error {
+  color: var(--error);
+  font-size: 13px;
 }

@@ -4,7 +4,7 @@ This guide walks through **every feature** of Tweetly: what the user sees, **whi
 
 > **How to read it:** start with [Part 1](#part-1--nextjs-ideas-you-need-first) (the 10 Next.js ideas used everywhere), then jump to any feature in [Part 2](#part-2--features-one-by-one). Every file name is a link — open it next to this guide.
 
-There is **no backend**. Everything (accounts, session, tweets) is saved in the browser's **localStorage**. That keeps the project simple, but it is **not real security** (see [Gotchas](#part-4--beginner-gotchas)).
+Accounts and tweets come from the **ASP.NET Core API** (`NEXT_PUBLIC_API_URL`). The browser's **localStorage** keeps only the session, the theme and your tweet draft.
 
 ---
 
@@ -21,7 +21,7 @@ There is **no backend**. Everything (accounts, session, tweets) is saved in the 
   7. [Profile page](#7-profile-page)
   8. [Settings: edit profile](#8-settings-edit-profile)
   9. [Settings: change password + green checklist](#9-settings-change-password--green-password-checklist)
-  10. [Tweets: post, like, delete, search, draft](#10-tweets-post-like-delete-search-draft)
+  10. [Tweets: post, delete, search, draft](#10-tweets-post-delete-search-draft)
   11. [Dark mode](#11-dark-mode)
   12. [Right column: Trends + Who to follow](#12-right-column-trends--who-to-follow)
   13. [Online / Offline badge](#13-online--offline-badge)
@@ -108,7 +108,7 @@ export default async function LoginPage({ searchParams }) {
 | [app/(auth)/layout.jsx](app/(auth)/layout.jsx) | Blue brand panel + white form card, shared by `/login` and `/signup` |
 | [app/(main)/layout.jsx](app/(main)/layout.jsx) | Sidebar + page + right column + footer, shared by all app pages |
 | [app/(main)/*/page.jsx](app/(main)/) | One file per page: home, profile, settings, explore, ... |
-| [data/data.js](data/data.js) | Static content: nav links, trends, seed tweets, avatar choices |
+| [data/data.js](data/data.js) | Static content: nav links, trends, avatar choices |
 
 **How the layouts nest for `/home`:**
 ```
@@ -242,19 +242,15 @@ return children;
 
 ### 7. Profile page
 
-**What the user sees:** `/profile` — cover banner, big avatar, name, @username, bio, "Joined November 2026", number of tweets, likes received, and a list of **only your tweets**.
+**What the user sees:** `/profile` — cover banner, big avatar, name, @username, bio, "Joined November 2026", number of tweets, and a list of **only your tweets**.
 
 | File | What it does |
 |---|---|
 | [app/(main)/profile/page.jsx](app/(main)/profile/page.jsx) | Server page + `metadata` |
-| [components/user/ProfileView.jsx](components/user/ProfileView.jsx) | Reads `user` from `useAuth()` and tweets from `useTweets()` |
-| [hooks/useTweets.js](hooks/useTweets.js) | Shared tweet logic (also used by Home) |
+| [components/user/ProfileView.jsx](components/user/ProfileView.jsx) | Reads `user` from `useAuth()` and tweets from `useUserTweets()` |
+| [hooks/useUserTweets.js](hooks/useUserTweets.js) | Loads your tweets from the API |
 
-The counts are **derived values** — calculated from the tweet list on every render, not stored separately:
-```js
-const myTweets = tweets.filter((t) => t.isMine);
-const likesReceived = myTweets.reduce((sum, t) => sum + t.likes, 0);
-```
+The tweet count is a **derived value**: `tweets.length`, not stored separately.
 
 ---
 
@@ -278,7 +274,7 @@ const likesReceived = myTweets.reduce((sum, t) => sum + t.likes, 0);
 | `reset(values)` after saving | The saved values become the new "unchanged" state |
 | `setError("username", ...)` | Show "username taken" under the right field |
 
-**Why old tweets update:** each new tweet stores `authorId`. When tweets are shown, [useTweets.js](hooks/useTweets.js) looks up the author's **current** name/avatar from `users`.
+**Why old tweets update:** the API stores only the author's id on a tweet and looks up their **current** name and avatar each time it returns one.
 
 ---
 
@@ -318,33 +314,35 @@ export const PASSWORD_RULES = [
 
 ---
 
-### 10. Tweets: post, like, delete, search, draft
+### 10. Tweets: post, delete, search, draft
 
-**What the user sees:** Home feed. Write a tweet (280-char counter, **Ctrl/Cmd + Enter** to post), like ❤️ (each user has their own likes), retweet 🔁, delete 🗑️ (**only on your own tweets**), search box, and your unfinished tweet is kept as a draft if you leave.
+**What the user sees:** Home feed with everyone's tweets, newest first, and a **Load more** button. Write a tweet (200-char counter, **Ctrl/Cmd + Enter** to post), delete 🗑️ (**only on your own tweets**), search the loaded tweets, and your unfinished tweet is kept as a draft if you leave.
 
 | File | What it does |
 |---|---|
 | [app/(main)/home/page.jsx](app/(main)/home/page.jsx) | Server page that renders `<Feed />` |
-| [components/tweet/Feed.jsx](components/tweet/Feed.jsx) | Header + search + list. Updates the tab title with the tweet count |
+| [components/tweet/Feed.jsx](components/tweet/Feed.jsx) | Header + search + list + loading, error and **Load more** states |
 | [components/tweet/NewTweet.jsx](components/tweet/NewTweet.jsx) | Text box, counter, auto-focus (`useRef`), draft saved 500 ms after you stop typing |
-| [components/tweet/Tweet.jsx](components/tweet/Tweet.jsx) | One tweet card. Retweet is local state; like/delete call the parent |
-| [hooks/useTweets.js](hooks/useTweets.js) | **All tweet logic**: list, `addTweet`, `toggleLike`, `deleteTweet` |
-| [hooks/useLocalStorage.js](hooks/useLocalStorage.js) | `useState` that also saves to localStorage (hydration-safe) |
+| [components/tweet/Tweet.jsx](components/tweet/Tweet.jsx) | One tweet card, with a delete button on your own tweets |
+| [hooks/useFeed.js](hooks/useFeed.js) | Home feed logic: first page, `loadMore`, `addTweet`, `removeTweet` |
+| [hooks/useUserTweets.js](hooks/useUserTweets.js) | Your own tweets, for the Profile page |
+| [services/tweets.js](services/tweets.js) | The tweet requests, and `toTweet` (API fields → UI fields) |
 
 **Data flow:**
 ```
-localStorage "tweets"
-   ↕ useLocalStorage
-useTweets()  ── adds author info, liked, isMine ──►  Feed / ProfileView
-   ▲                                                    │
-   └──── addTweet / toggleLike / deleteTweet ◄──────────┘ (passed down as props)
+API
+ ↕ services/tweets.js → services/api.js (adds the token)
+useFeed() / useUserTweets()  ── tweets, loading, error ──►  Feed / ProfileView
+   ▲                                                          │
+   └──────────── addTweet / removeTweet / loadMore ◄──────────┘ (called by the UI)
 ```
 
-- **Like per user:** each tweet has `likedBy: [userId, ...]`. `liked` = "is my id in that list?".
+- **Wait, then update:** the list changes only after the API confirms. If posting fails, your text stays in the box.
+- **Load more:** new and deleted tweets shift the API's pages, so the hook works out the next page from how many tweets it has and skips any it already shows.
 - **Delete only own:** `isMine` = `tweet.authorId === user.id`; the 🗑️ button only renders when `isMine`.
-- **Search** uses `useMemo` so filtering only re-runs when tweets or the search text change.
+- **Search** uses `useMemo` so filtering only re-runs when tweets or the search text change. The API has no search, so it only covers loaded tweets.
 
-> 🔗 **Next.js idea:** the page is a Server Component, the feed is a Client Component ([§4](#4-server-components-vs-client-components)). `useLocalStorage` loads saved data **after** mount to avoid hydration errors ([§5](#5-hydration)).
+> 🔗 **Next.js idea:** the page is a Server Component, the feed is a Client Component ([§4](#4-server-components-vs-client-components)). The feed loads in the browser because the access token is in localStorage, which the server can't read.
 
 ---
 
@@ -402,13 +400,11 @@ No `useEffect`, no loading state — the component just `await`s. While it waits
 
 ## Part 3 — Where the data lives
 
-Everything is in **localStorage** (DevTools → Application → Local Storage → `http://localhost:3000`).
+Users and tweets live in the API's database. The browser keeps these keys in **localStorage** (DevTools → Application → Local Storage → `http://localhost:3000`):
 
 | Key | Shape | Written by |
 |---|---|---|
-| `users` | `[{ id, name, username, email, passwordHash, avatar, bio, createdAt }]` | [authStorage.js](services/authStorage.js) via AuthProvider |
-| `session` | `{ userId }` — missing when signed out | [authStorage.js](services/authStorage.js) |
-| `tweets` | `[{ id, authorId, name, handle, avatar, text, image, likes, likedBy, ... }]` | [useTweets.js](hooks/useTweets.js) |
+| `auth` | `{ accessToken, expiryAt, user }`, missing when signed out | [api.js](services/api.js) via AuthProvider |
 | `theme` | `"light"` or `"dark"` | [ThemeProvider.jsx](components/theme/ThemeProvider.jsx) |
 | `draft` | unfinished tweet text | [NewTweet.jsx](components/tweet/NewTweet.jsx) |
 
@@ -417,8 +413,8 @@ Everything is in **localStorage** (DevTools → Application → Local Storage �
 |---|---|---|
 | `app/` | routes: pages and layouts | `.jsx` |
 | `components/<feature>/` | UI components + their `.module.css` | `.jsx` |
-| `hooks/` | reusable React hooks (`useTweets`, `useLocalStorage`, `useToggle`) | `.js` |
-| `services/` | talking to storage (would talk to an API in a real app) | `.js` |
+| `hooks/` | reusable React hooks (`useFeed`, `useUserTweets`, `useLocalStorage`, `useToggle`) | `.js` |
+| `services/` | talking to the API | `.js` |
 | `validation/` | Zod schemas | `.js` |
 | `data/` | static content | `.js` |
 
