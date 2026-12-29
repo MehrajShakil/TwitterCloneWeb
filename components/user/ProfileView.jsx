@@ -9,7 +9,7 @@ import styles from "./Profile.module.css";
 
 export default function ProfileView() {
   const { user } = useAuth();
-  const { tweets, loading, error, retry, removeTweet } = useUserTweets();
+  const { tweets, loading, error, retry, removeTweet, updateTweet } = useUserTweets();
 
   // sessions saved before createdAt was stored don't have it until the next sign-in
   const joined =
@@ -67,7 +67,7 @@ export default function ProfileView() {
       )}
 
       {tweets.map((tweet) => (
-        <Tweet key={tweet.id} tweet={tweet} onDelete={removeTweet} />
+        <Tweet key={tweet.id} tweet={tweet} onDelete={removeTweet} onUpdate={updateTweet} />
       ))}
     </>
   );

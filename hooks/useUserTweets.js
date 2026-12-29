@@ -1,7 +1,7 @@
 "use client";
 
 // The signed-in user's own tweets, for the Profile page.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { deleteTweet, getUserTweets } from "@/services/tweets";
 
@@ -53,5 +53,16 @@ export function useUserTweets() {
     }
   }
 
-  return { tweets, loading, error, retry, removeTweet };
+  // Likes and comments change one tweet in the list. `change` is the new fields, or a
+  // function of the current tweet that returns them. useCallback keeps the function
+  // the same between renders, because useComments uses it inside an effect.
+  const updateTweet = useCallback((id, change) => {
+    setTweets((prev) =>
+      prev.map((t) =>
+        t.id === id ? { ...t, ...(typeof change === "function" ? change(t) : change) } : t,
+      ),
+    );
+  }, []);
+
+  return { tweets, loading, error, retry, removeTweet, updateTweet };
 }

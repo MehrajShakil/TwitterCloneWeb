@@ -96,6 +96,17 @@ export async function api(path, { method = "GET", body } = {}) {
   return data;
 }
 
+// The API's 403 and 404 responses have no text for users. This gives them some:
+// withMessages(api(...), { 404: "This tweet no longer exists." })
+export async function withMessages(request, messages) {
+  try {
+    return await request;
+  } catch (err) {
+    if (messages[err.status]) throw new ApiError(err.status, messages[err.status]);
+    throw err;
+  }
+}
+
 // ---- API user -> the shape the UI already uses ----
 export function toUser(dto) {
   return {

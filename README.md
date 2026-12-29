@@ -55,7 +55,9 @@ components/                Grouped by feature; each CSS Module sits next to its 
   tweet/
     Feed.jsx               "use client" - header (with UserToolbar), search, tweet list, Load more
     NewTweet.jsx           "use client" - char counter, draft autosave, Ctrl/Cmd+Enter
-    Tweet.jsx              "use client" - one tweet, delete (own tweets only)
+    Tweet.jsx              "use client" - one tweet: like, comments, delete (own tweets only)
+    LikeButton.jsx         "use client" - the like button for tweets and comments
+    Comments.jsx, Comment.jsx   "use client" - the thread under a tweet
     ConnectionStatus.jsx   "use client" - online/offline badge (useSyncExternalStore)
   user/
     UserAvatar.jsx         picture, or coloured initials as the default avatar
@@ -65,10 +67,16 @@ hooks/
   useLocalStorage.js       SSR-safe version of the class 28 hook
   useFeed.js               Home feed from the API: paging, add, delete
   useUserTweets.js         the signed-in user's own tweets, for /profile
+  useLike.js               optimistic like / unlike, for tweets and comments
+  useComments.js           the comments under one tweet
   useToggle.js
 services/
   api.js                   the one place that calls the backend: token, errors, session
   tweets.js                tweet requests + the tweet length and page size
+  likes.js                 like / unlike requests
+  comments.js              comment requests + the comment length
+utils/
+  formatDate.js            the posted time on tweets and comments
 validation/
   schemas.js               Zod schemas for every form
 data/data.js               Trends, nav links, avatar choices
