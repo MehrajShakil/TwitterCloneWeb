@@ -1,7 +1,7 @@
 "use client";
 
 // The Home feed: everyone's tweets from the API, loaded one page at a time.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { toFormError } from "@/services/api";
 import { createTweet, deleteTweet, getFeedPage, PAGE_SIZE } from "@/services/tweets";
@@ -101,6 +101,17 @@ export function useFeed() {
     }
   }
 
+  // Likes and comments change one tweet in the list. `change` is the new fields, or a
+  // function of the current tweet that returns them. useCallback keeps the function
+  // the same between renders, because useComments uses it inside an effect.
+  const updateTweet = useCallback((id, change) => {
+    setTweets((prev) =>
+      prev.map((t) =>
+        t.id === id ? { ...t, ...(typeof change === "function" ? change(t) : change) } : t,
+      ),
+    );
+  }, []);
+
   const visible = useMemo(
     () => tweets.map((t) => ({ ...t, isMine: t.authorId === user?.id })),
     [tweets, user?.id],
@@ -117,5 +128,6 @@ export function useFeed() {
     loadMore,
     addTweet,
     removeTweet,
+    updateTweet,
   };
 }

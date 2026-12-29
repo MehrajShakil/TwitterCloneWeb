@@ -318,15 +318,24 @@ export const PASSWORD_RULES = [
 
 **What the user sees:** Home feed with everyone's tweets, newest first, and a **Load more** button. Write a tweet (200-char counter, **Ctrl/Cmd + Enter** to post), delete 🗑️ (**only on your own tweets**), search the loaded tweets, and your unfinished tweet is kept as a draft if you leave.
 
+Under each tweet, ♥ likes it and 💬 opens its comments. In the thread you can write a comment (200 characters), like a comment, and delete a comment if you wrote it **or** if it's on your tweet. The same cards work on `/profile`.
+
 | File | What it does |
 |---|---|
 | [app/(main)/home/page.jsx](app/(main)/home/page.jsx) | Server page that renders `<Feed />` |
 | [components/tweet/Feed.jsx](components/tweet/Feed.jsx) | Header + search + list + loading, error and **Load more** states |
 | [components/tweet/NewTweet.jsx](components/tweet/NewTweet.jsx) | Text box, counter, auto-focus (`useRef`), draft saved 500 ms after you stop typing |
-| [components/tweet/Tweet.jsx](components/tweet/Tweet.jsx) | One tweet card, with a delete button on your own tweets |
-| [hooks/useFeed.js](hooks/useFeed.js) | Home feed logic: first page, `loadMore`, `addTweet`, `removeTweet` |
+| [components/tweet/Tweet.jsx](components/tweet/Tweet.jsx) | One tweet card: like, open comments, and delete (your own tweets) |
+| [components/tweet/LikeButton.jsx](components/tweet/LikeButton.jsx) | The ♥ button, shared by tweets and comments |
+| [components/tweet/Comments.jsx](components/tweet/Comments.jsx) | The thread under a tweet: list, states, and reply box |
+| [components/tweet/Comment.jsx](components/tweet/Comment.jsx) | One comment, with its own like and delete buttons |
+| [hooks/useFeed.js](hooks/useFeed.js) | Home feed logic: first page, `loadMore`, `addTweet`, `removeTweet`, `updateTweet` |
 | [hooks/useUserTweets.js](hooks/useUserTweets.js) | Your own tweets, for the Profile page |
+| [hooks/useLike.js](hooks/useLike.js) | Changes the heart first, then asks the API, and changes back on error |
+| [hooks/useComments.js](hooks/useComments.js) | The comments under one tweet: load, add, delete, update |
 | [services/tweets.js](services/tweets.js) | The tweet requests, and `toTweet` (API fields → UI fields) |
+| [services/likes.js](services/likes.js) | Like and unlike, for tweets and comments |
+| [services/comments.js](services/comments.js) | The comment requests, and `toComment` |
 
 **Data flow:**
 ```
@@ -334,10 +343,12 @@ API
  ↕ services/tweets.js → services/api.js (adds the token)
 useFeed() / useUserTweets()  ── tweets, loading, error ──►  Feed / ProfileView
    ▲                                                          │
-   └──────────── addTweet / removeTweet / loadMore ◄──────────┘ (called by the UI)
+   └──────────── addTweet / removeTweet / updateTweet / loadMore ◄──────────┘ (called by the UI)
 ```
 
 - **Wait, then update:** the list changes only after the API confirms. If posting fails, your text stays in the box.
+- **Likes don't wait (optimistic update):** the heart changes on click, because a like is easy to undo. The API's count then replaces the guess, and an error puts the old value back.
+- **The list owns the likes:** `liked`, `likeCount` and `commentCount` live in `useFeed` / `useUserTweets`, not in the card. Search removes cards from the page, and a card with its own copy would forget your like.
 - **Load more:** new and deleted tweets shift the API's pages, so the hook works out the next page from how many tweets it has and skips any it already shows.
 - **Delete only own:** `isMine` = `tweet.authorId === user.id`; the 🗑️ button only renders when `isMine`.
 - **Search** uses `useMemo` so filtering only re-runs when tweets or the search text change. The API has no search, so it only covers loaded tweets.
@@ -413,8 +424,9 @@ Users and tweets live in the API's database. The browser keeps these keys in **l
 |---|---|---|
 | `app/` | routes: pages and layouts | `.jsx` |
 | `components/<feature>/` | UI components + their `.module.css` | `.jsx` |
-| `hooks/` | reusable React hooks (`useFeed`, `useUserTweets`, `useLocalStorage`, `useToggle`) | `.js` |
+| `hooks/` | reusable React hooks (`useFeed`, `useUserTweets`, `useLike`, `useComments`, `useLocalStorage`, `useToggle`) | `.js` |
 | `services/` | talking to the API | `.js` |
+| `utils/` | small shared helpers (`formatDate`) | `.js` |
 | `validation/` | Zod schemas | `.js` |
 | `data/` | static content | `.js` |
 

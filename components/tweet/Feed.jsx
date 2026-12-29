@@ -22,6 +22,7 @@ export default function Feed() {
     loadMore,
     addTweet,
     removeTweet,
+    updateTweet,
   } = useFeed();
   const [search, setSearch] = useState("");
 
@@ -77,7 +78,7 @@ export default function Feed() {
       )}
 
       {visibleTweets.map((tweet) => (
-        <Tweet key={tweet.id} tweet={tweet} onDelete={removeTweet} />
+        <Tweet key={tweet.id} tweet={tweet} onDelete={removeTweet} onUpdate={updateTweet} />
       ))}
 
       {hasMore && (

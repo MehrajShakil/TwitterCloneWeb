@@ -1,0 +1,18 @@
+.likeBtn {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+}
+
+.likeBtn:hover,
+.likeBtn.liked {
+  color: var(--like);
+}
+
+.error {
+  color: var(--error);
+  font-size: 13px;
+}

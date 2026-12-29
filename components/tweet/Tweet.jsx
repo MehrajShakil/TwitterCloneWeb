@@ -1,16 +1,17 @@
 "use client";
 
-// One tweet card. The parent's hook talks to the API; the card only tracks
-// its own delete button.
+// One tweet card. The parent's hook owns the tweet, including its likes and
+// comment count; the card tracks its delete button and whether the thread is open.
 import { useState } from "react";
 import UserAvatar from "@/components/user/UserAvatar";
+import { likeTweet, unlikeTweet } from "@/services/likes";
+import { formatDate } from "@/utils/formatDate";
+import Comments from "./Comments";
+import LikeButton from "./LikeButton";
 import styles from "./Tweet.module.css";
 
-function formatDate(iso) {
-  return new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
-}
-
-export default function Tweet({ tweet, onDelete }) {
+export default function Tweet({ tweet, onDelete, onUpdate }) {
+  const [showComments, setShowComments] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -39,14 +40,23 @@ export default function Tweet({ tweet, onDelete }) {
         </p>
         <p className={styles.tweetText}>{tweet.text}</p>
 
-        {/* only the author sees the delete button */}
-        {tweet.isMine && (
-          <div className={styles.tweetActions}>
-            {error && (
-              <span className={styles.error} role="alert">
-                {error}
-              </span>
-            )}
+        <div className={styles.tweetActions}>
+          <LikeButton target={tweet} like={likeTweet} unlike={unlikeTweet} onChange={onUpdate} />
+          <button
+            type="button"
+            onClick={() => setShowComments((open) => !open)}
+            aria-expanded={showComments}
+            aria-label={`Comments, ${tweet.commentCount}`}
+          >
+            💬 {tweet.commentCount}
+          </button>
+          {error && (
+            <span className={styles.error} role="alert">
+              {error}
+            </span>
+          )}
+          {/* only the author sees the delete button */}
+          {tweet.isMine && (
             <button
               type="button"
               className={styles.deleteBtn}
@@ -56,8 +66,10 @@ export default function Tweet({ tweet, onDelete }) {
             >
               🗑️
             </button>
-          </div>
-        )}
+          )}
+        </div>
+
+        {showComments && <Comments tweet={tweet} onTweetUpdate={onUpdate} />}
       </div>
     </article>
   );

@@ -15,6 +15,9 @@ function toTweet(dto) {
     avatar: dto.authorAvatarUrl ?? "", // "" -> initials
     text: dto.content,
     createdAt: dto.createdAt,
+    likeCount: dto.likeCount ?? 0,
+    commentCount: dto.commentCount ?? 0,
+    liked: dto.likedByMe ?? false, // liked by the signed-in user
   };
 }
 
