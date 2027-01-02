@@ -1,16 +1,23 @@
 "use client";
 
 // One comment in a thread. Like Tweet.jsx, it only tracks its own delete button.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import MentionText from "@/components/mention/MentionText";
 import UserAvatar from "@/components/user/UserAvatar";
 import { likeComment, unlikeComment } from "@/services/likes";
 import { formatDate } from "@/utils/formatDate";
 import LikeButton from "./LikeButton";
 import styles from "./Comments.module.css";
 
-export default function Comment({ comment, canDelete, onDelete, onUpdate }) {
+export default function Comment({ comment, canDelete, onDelete, onUpdate, highlighted = false }) {
+  const itemRef = useRef(null);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
+
+  // opened from a notification about this comment
+  useEffect(() => {
+    if (highlighted) itemRef.current.scrollIntoView({ block: "center" });
+  }, [highlighted]);
 
   async function handleDelete() {
     if (!window.confirm("Delete this comment? This can't be undone.")) return;
@@ -25,7 +32,7 @@ export default function Comment({ comment, canDelete, onDelete, onUpdate }) {
   }
 
   return (
-    <li className={styles.comment}>
+    <li ref={itemRef} className={`${styles.comment} ${highlighted ? styles.highlighted : ""}`}>
       <UserAvatar user={comment} size={32} />
       <div className={styles.body}>
         <p>
@@ -35,7 +42,9 @@ export default function Comment({ comment, canDelete, onDelete, onUpdate }) {
             <time dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>
           </span>
         </p>
-        <p className={styles.text}>{comment.text}</p>
+        <p className={styles.text}>
+          <MentionText text={comment.text} />
+        </p>
 
         <div className={styles.actions}>
           <LikeButton

@@ -1,5 +1,5 @@
 // Every tweet request lives here, so hooks and components never see raw API data.
-import { api } from "./api";
+import { api, withMessages } from "./api";
 
 export const MAX_TWEET_LENGTH = 200; // same as Tweet.MaxContentLength in the API
 export const PAGE_SIZE = 20;
@@ -31,6 +31,13 @@ export async function getFeedPage(page) {
 export async function getUserTweets(userId) {
   const dtos = await api(`/api/tweets?userId=${userId}`);
   return dtos.map(toTweet);
+}
+
+// 400 = the id in the URL isn't a valid id at all.
+export async function getTweet(id) {
+  const gone = "This tweet no longer exists.";
+  const request = api(`/api/tweets/${encodeURIComponent(id)}`);
+  return toTweet(await withMessages(request, { 400: gone, 404: gone }));
 }
 
 export async function createTweet(content) {

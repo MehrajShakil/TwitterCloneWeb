@@ -1,0 +1,50 @@
+.mention {
+  color: var(--primary-dark);
+  font-weight: bold;
+}
+
+.wrapper {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 10;
+  width: min(100%, 320px);
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--app-line);
+  border-radius: 12px;
+  background-color: var(--app-card);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  font-size: 14px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.active {
+  background-color: var(--app-hover);
+}
+
+.who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.handle {
+  color: var(--app-muted);
+}
