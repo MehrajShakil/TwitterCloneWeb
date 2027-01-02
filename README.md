@@ -5,7 +5,7 @@ A Next.js (App Router) migration of two earlier class projects:
 | Original | Became |
 | --- | --- |
 | `class 11 - Twitter login page` (HTML + CSS + JS) | `/login` |
-| `class 28 - twitter-home-react` (React + Vite + hooks) | `/home` (+ Explore, Notifications, Messages, Bookmarks placeholders) |
+| `class 28 - twitter-home-react` (React + Vite + hooks) | `/home` (+ Notifications, and Explore, Messages, Bookmarks placeholders) |
 
 > 📘 **New to Next.js?** Read [FEATURES.md](FEATURES.md): it covers every feature, the files that power it, and the Next.js idea behind it.
 
@@ -31,11 +31,13 @@ app/
     login/page.jsx         /login  (class 11)
     signup/page.jsx        /signup
   (main)/                  Route group with a shared layout (class 28 App.jsx)
-    layout.jsx             ThemeProvider + AuthGuard + Sidebar + {children} + RightColumn + Footer
+    layout.jsx             ThemeProvider + AuthGuard + NotificationProvider + Sidebar + {children} + RightColumn + Footer
     home/page.jsx          /home
     profile/page.jsx       /profile  - your details, stats and tweets
     settings/page.jsx      /settings - edit profile + change password
-    explore/ notifications/ messages/ bookmarks/   placeholder pages
+    notifications/page.jsx /notifications - mentions, likes and comments
+    tweet/[id]/page.jsx    /tweet/<id> - one tweet with its comments
+    explore/ messages/ bookmarks/   placeholder pages
 components/                Grouped by feature; each CSS Module sits next to its component
   auth/
     AuthProvider.jsx       "use client" - AuthContext + useAuth(): sign up/in/out, profile, password
@@ -50,6 +52,12 @@ components/                Grouped by feature; each CSS Module sits next to its 
     Trends.jsx, TrendItem.jsx
     WhoToFollow.jsx        async SERVER Component - fetches users on the server
     FollowItem.jsx         "use client" - Follow / Following button
+  mention/
+    MentionInput.jsx       "use client" - text box with @username suggestions
+    MentionText.jsx        a text with its mentions highlighted
+  notification/
+    NotificationProvider.jsx  "use client" - unread count, checked every 30 seconds
+    NotificationList.jsx   "use client" - the Notifications page
   theme/
     ThemeProvider.jsx      "use client" - ThemeContext + useTheme() (dark mode)
   tweet/
@@ -58,6 +66,7 @@ components/                Grouped by feature; each CSS Module sits next to its 
     Tweet.jsx              "use client" - one tweet: like, comments, delete (own tweets only)
     LikeButton.jsx         "use client" - the like button for tweets and comments
     Comments.jsx, Comment.jsx   "use client" - the thread under a tweet
+    TweetView.jsx          "use client" - the /tweet/<id> page
     ConnectionStatus.jsx   "use client" - online/offline badge (useSyncExternalStore)
   user/
     UserAvatar.jsx         picture, or coloured initials as the default avatar
@@ -69,14 +78,19 @@ hooks/
   useUserTweets.js         the signed-in user's own tweets, for /profile
   useLike.js               optimistic like / unlike, for tweets and comments
   useComments.js           the comments under one tweet
+  useTweet.js              one tweet, for /tweet/<id>
+  useNotifications.js      the Notifications list: paging, mark as read
   useToggle.js
 services/
   api.js                   the one place that calls the backend: token, errors, session
   tweets.js                tweet requests + the tweet length and page size
   likes.js                 like / unlike requests
   comments.js              comment requests + the comment length
+  notifications.js         notification requests
+  users.js                 user search for the suggestions
 utils/
   formatDate.js            the posted time on tweets and comments
+  mentions.js              finds @mentions in a text
 validation/
   schemas.js               Zod schemas for every form
 data/data.js               Trends, nav links, avatar choices

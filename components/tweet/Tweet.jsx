@@ -3,6 +3,7 @@
 // One tweet card. The parent's hook owns the tweet, including its likes and
 // comment count; the card tracks its delete button and whether the thread is open.
 import { useState } from "react";
+import MentionText from "@/components/mention/MentionText";
 import UserAvatar from "@/components/user/UserAvatar";
 import { likeTweet, unlikeTweet } from "@/services/likes";
 import { formatDate } from "@/utils/formatDate";
@@ -10,8 +11,14 @@ import Comments from "./Comments";
 import LikeButton from "./LikeButton";
 import styles from "./Tweet.module.css";
 
-export default function Tweet({ tweet, onDelete, onUpdate }) {
-  const [showComments, setShowComments] = useState(false);
+export default function Tweet({
+  tweet,
+  onDelete,
+  onUpdate,
+  commentsOpen = false,
+  highlightedCommentId,
+}) {
+  const [showComments, setShowComments] = useState(commentsOpen);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
 
@@ -38,7 +45,9 @@ export default function Tweet({ tweet, onDelete, onUpdate }) {
             {tweet.handle} · <time dateTime={tweet.createdAt}>{formatDate(tweet.createdAt)}</time>
           </span>
         </p>
-        <p className={styles.tweetText}>{tweet.text}</p>
+        <p className={styles.tweetText}>
+          <MentionText text={tweet.text} />
+        </p>
 
         <div className={styles.tweetActions}>
           <LikeButton target={tweet} like={likeTweet} unlike={unlikeTweet} onChange={onUpdate} />
@@ -69,7 +78,13 @@ export default function Tweet({ tweet, onDelete, onUpdate }) {
           )}
         </div>
 
-        {showComments && <Comments tweet={tweet} onTweetUpdate={onUpdate} />}
+        {showComments && (
+          <Comments
+            tweet={tweet}
+            onTweetUpdate={onUpdate}
+            highlightedCommentId={highlightedCommentId}
+          />
+        )}
       </div>
     </article>
   );

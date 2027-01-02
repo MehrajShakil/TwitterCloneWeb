@@ -6,12 +6,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navLinks } from "@/data/data";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useUnreadNotifications } from "@/components/notification/NotificationProvider";
 import { hasPermission } from "@/services/permissions";
 import styles from "./Sidebar.module.css";
 
 export default function NavLinks() {
   const pathname = usePathname();
   const { user } = useAuth();
+  const { unread } = useUnreadNotifications();
 
   const visibleLinks = navLinks.filter(
     (link) => !link.permission || hasPermission(user, link.permission),
@@ -29,6 +31,11 @@ export default function NavLinks() {
               aria-current={isActive ? "page" : undefined}
             >
               {link.label}
+              {link.href === "/notifications" && unread > 0 && (
+                <span className={styles.badge} aria-label={`${unread} unread`}>
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
             </Link>
           </li>
         );

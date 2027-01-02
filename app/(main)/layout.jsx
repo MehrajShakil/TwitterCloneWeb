@@ -1,5 +1,6 @@
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import AuthGuard from '@/components/auth/AuthGuard';
+import { NotificationProvider } from '@/components/notification/NotificationProvider';
 import Sidebar from '@/components/shared/Sidebar';
 import RightColumn from '@/components/shared/RightColumn';
 import Footer from '@/components/shared/Footer';
@@ -14,11 +15,13 @@ export default function MainLayout({ children }) {
     return (
         <ThemeProvider>
             <AuthGuard mode="user">
-                <div className={styles.page}>
-                    <Sidebar />
-                    <main className={styles.feed}>{children}</main>
-                    <RightColumn />
-                </div>
+                <NotificationProvider>
+                    <div className={styles.page}>
+                        <Sidebar />
+                        <main className={styles.feed}>{children}</main>
+                        <RightColumn />
+                    </div>
+                </NotificationProvider>
                 <Footer />
             </AuthGuard>
         </ThemeProvider>

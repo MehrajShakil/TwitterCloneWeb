@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import MentionInput from "@/components/mention/MentionInput";
 import UserAvatar from "@/components/user/UserAvatar";
 import { MAX_TWEET_LENGTH } from "@/services/tweets";
 import styles from "./Tweet.module.css";
@@ -60,12 +61,12 @@ export default function NewTweet({ onAdd }) {
     <>
       <div className={styles.newTweet}>
         <UserAvatar user={user} />
-        <textarea
-          ref={textareaRef}
+        <MentionInput
+          inputRef={textareaRef}
           placeholder="What's happening?"
           aria-label="What's happening?"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={setText}
           onKeyDown={handleKeyDown}
           maxLength={MAX_TWEET_LENGTH}
           readOnly={posting}

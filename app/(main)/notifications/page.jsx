@@ -1,14 +1,9 @@
-import styles from "../main.module.css";
+import NotificationList from "@/components/notification/NotificationList";
 
 export const metadata = {
   title: "Notifications",
 };
 
 export default function NotificationsPage() {
-  return (
-    <>
-      <h1 className={styles.feedTitle}>Notifications</h1>
-      <p className={styles.placeholder}>Notifications page is coming soon.</p>
-    </>
-  );
+  return <NotificationList />;
 }

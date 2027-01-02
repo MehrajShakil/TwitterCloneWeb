@@ -3,12 +3,13 @@
 // The thread under one tweet: the comments, and a box to write a new one.
 import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import MentionInput from "@/components/mention/MentionInput";
 import { useComments } from "@/hooks/useComments";
 import { MAX_COMMENT_LENGTH } from "@/services/comments";
 import Comment from "./Comment";
 import styles from "./Comments.module.css";
 
-export default function Comments({ tweet, onTweetUpdate }) {
+export default function Comments({ tweet, onTweetUpdate, highlightedCommentId }) {
   const { user } = useAuth();
   const { comments, loading, error, retry, addComment, removeComment, updateComment } =
     useComments(tweet.id, onTweetUpdate);
@@ -61,15 +62,17 @@ export default function Comments({ tweet, onTweetUpdate }) {
               canDelete={comment.authorId === user?.id || tweet.authorId === user?.id}
               onDelete={removeComment}
               onUpdate={updateComment}
+              highlighted={comment.id === highlightedCommentId}
             />
           ))}
         </ul>
       )}
 
       <form className={styles.form} onSubmit={handleSubmit}>
-        <input
+        <MentionInput
+          as="input"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={setText}
           maxLength={MAX_COMMENT_LENGTH}
           readOnly={posting}
           placeholder="Write a reply"

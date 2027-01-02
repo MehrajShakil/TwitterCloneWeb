@@ -26,6 +26,7 @@ Accounts and tweets come from the **ASP.NET Core API** (`NEXT_PUBLIC_API_URL`). 
   12. [Right column: Trends + Who to follow](#12-right-column-trends--who-to-follow)
   13. [Online / Offline badge](#13-online--offline-badge)
   14. [404 page](#14-404-page)
+  15. [Mentions and notifications](#15-mentions-and-notifications)
 - [Part 3 — Where the data lives](#part-3--where-the-data-lives)
 - [Part 4 — Beginner gotchas](#part-4--beginner-gotchas)
 - [Part 5 — Recipes: how to add things](#part-5--recipes-how-to-add-things)
@@ -409,9 +410,34 @@ No `useEffect`, no loading state — the component just `await`s. While it waits
 
 ---
 
+### 15. Mentions and notifications
+
+**What the user sees:** typing `@` and a letter in a tweet or reply suggests users (arrow keys, **Enter** or **Tab** to pick, **Esc** to close). Mentions are highlighted. The sidebar shows how many notifications are unread, and `/notifications` lists mentions, likes, and comments. Clicking one marks it as read and opens the tweet at `/tweet/<id>`.
+
+| File | What it does |
+|---|---|
+| [components/mention/MentionInput.jsx](components/mention/MentionInput.jsx) | The text box with suggestions, used by `NewTweet` and `Comments` |
+| [components/mention/MentionText.jsx](components/mention/MentionText.jsx) | Shows a text with its mentions highlighted |
+| [utils/mentions.js](utils/mentions.js) | The rule for what counts as a mention |
+| [components/notification/NotificationProvider.jsx](components/notification/NotificationProvider.jsx) | The unread count for the whole app |
+| [components/notification/NotificationList.jsx](components/notification/NotificationList.jsx) | The `/notifications` page |
+| [hooks/useNotifications.js](hooks/useNotifications.js) | The list: first page, `loadMore`, `read`, `readAll` |
+| [app/(main)/tweet/[id]/page.jsx](app/(main)/tweet/[id]/page.jsx) | `/tweet/<id>`: one tweet with its comments open |
+| [components/tweet/TweetView.jsx](components/tweet/TweetView.jsx), [hooks/useTweet.js](hooks/useTweet.js) | Load and show that tweet |
+| [services/notifications.js](services/notifications.js), [services/users.js](services/users.js) | The requests |
+
+- **The API creates notifications**, not the browser. You never get one for your own actions, and an unlike removes the like's notification.
+- **Polling:** the provider asks for the unread count every 30 seconds while the tab is visible, and right away when you come back to it. If the count goes up, an open `/notifications` page reloads.
+- **Load more** sends the date of the last notification you have (`?before=`), so new ones can't shift the next page.
+- **Highlighting** follows the spelling only. A name that nobody has is highlighted too, but notifies nobody.
+
+> 🔗 **Next.js idea:** `[id]` in a folder name is a **dynamic route**: `/tweet/123` gives the page `params.id = "123"`. Like `searchParams`, `params` is a Promise. The page passes it on, and `TweetView` reads it with React's `use()` inside `<Suspense>`.
+
+---
+
 ## Part 3 — Where the data lives
 
-Users and tweets live in the API's database. The browser keeps these keys in **localStorage** (DevTools → Application → Local Storage → `http://localhost:3000`):
+Users, tweets and notifications live in the API's database. The browser keeps these keys in **localStorage** (DevTools → Application → Local Storage → `http://localhost:3000`):
 
 | Key | Shape | Written by |
 |---|---|---|
@@ -424,9 +450,9 @@ Users and tweets live in the API's database. The browser keeps these keys in **l
 |---|---|---|
 | `app/` | routes: pages and layouts | `.jsx` |
 | `components/<feature>/` | UI components + their `.module.css` | `.jsx` |
-| `hooks/` | reusable React hooks (`useFeed`, `useUserTweets`, `useLike`, `useComments`, `useLocalStorage`, `useToggle`) | `.js` |
+| `hooks/` | reusable React hooks (`useFeed`, `useUserTweets`, `useLike`, `useComments`, `useTweet`, `useNotifications`, `useLocalStorage`, `useToggle`) | `.js` |
 | `services/` | talking to the API | `.js` |
-| `utils/` | small shared helpers (`formatDate`) | `.js` |
+| `utils/` | small shared helpers (`formatDate`, `mentions`) | `.js` |
 | `validation/` | Zod schemas | `.js` |
 | `data/` | static content | `.js` |
 
